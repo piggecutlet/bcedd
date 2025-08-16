@@ -1,5 +1,9 @@
 # Changelog
 
+[1.2.2] - 2025-08-16
+
+Moved to codeberg
+
 [1.2.1] - 2024-07-14
 
 ### Added

@@ -70,13 +70,13 @@ py -m bcedd --old
 
 ## Install From Source
 
-If you want the latest features and don't want to wait for a release then you can install the tool from the github directly.
+If you want the latest features and don't want to wait for a release then you can install the tool from the git repo directly.
 
 1. Download [Git](https://git-scm.com/downloads)
 2. Run the following commands: (You may have to replace `py` with `python` or `python3`)
 
 ```bash
-git clone https://github.com/fieryhenry/bcedd.git
+git clone https://codeberg.org/fieryhenry/bcedd.git
 py -m pip install -e bcedd/
 py -m bcedd
 ```
