@@ -12,6 +12,8 @@ class EventData:
     Lots of this code is taken from the PackPack discord bot: https://github.com/battlecatsultimate/PackPack
     """
 
+    shared_token = ""
+
     def __init__(
         self,
         file_name: str,
@@ -279,6 +281,11 @@ class EventData:
         token = payload.get("token", "")
         return token
 
+    def get_shared_token(self) -> str:
+        if EventData.shared_token == "":
+            EventData.shared_token = self.get_token()
+        return EventData.shared_token
+
     def make_request(self) -> "request.requests.Response":
         """Makes the request to download the event data
 
@@ -296,7 +303,31 @@ class EventData:
             headers["authorization"] = self.get_auth_header()
             headers["x-amz-content-sha256"] = "UNSIGNED-PAYLOAD"
             headers["x-amz-date"] = self.get_amz_date()
-        else:
-            url += "?jwt=" + self.get_token()
+            return request.RequestHandler(url, headers=headers).get()
 
-        return request.RequestHandler(url, headers=headers).get()
+        url += "?jwt=" + self.get_shared_token()
+        response = self.get_with_retry(url, headers)
+        if response.status_code != 401:
+            return response
+
+        print("エラー: 401 Unauthorized のためアカウント再生成")
+        EventData.shared_token = self.get_token()
+        url = self.url + "?jwt=" + EventData.shared_token
+        response = self.get_with_retry(url, headers)
+        if response.status_code != 401:
+            return response
+        raise RuntimeError("アカウント再生成しても失敗")
+
+    def get_with_retry(
+        self, url: str, headers: dict[str, str]
+    ) -> "request.requests.Response":
+        max_retry = 10
+        wait_seconds = 5
+        response = request.RequestHandler(url, headers=headers).get()
+        for retry_count in range(1, max_retry + 1):
+            if response.status_code != 401:
+                return response
+            print(f"エラー: 401 Unauthorized のため再試行 {retry_count}/{max_retry}")
+            time.sleep(wait_seconds)
+            response = request.RequestHandler(url, headers=headers).get()
+        return response
